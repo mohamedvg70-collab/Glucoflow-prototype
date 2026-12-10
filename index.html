@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Diabetes Management System - Prototype</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --warn: #d97706;
+      --danger: #dc2626;
+      --ok: #16a34a;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+
+    .demo-banner {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #78350f;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .app-grid {
+      display: grid;
+      grid-template-columns: 390px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .app-grid { grid-template-columns: 1fr; }
+    }
+
+    .phone {
+      background: var(--card);
+      border: 2px solid #cbd5e1;
+      border-radius: 28px;
+      padding: 14px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+    }
+
+    .phone-header {
+      text-align: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .phone-header h2 { margin: 0; font-size: 17px; color: var(--primary-dark); }
+    .phone-header small { color: var(--muted); }
+
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin: 12px 0;
+    }
+
+    .nav-tabs button {
+      padding: 8px 6px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .nav-tabs button.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 13px; margin-bottom: 4px; font-weight: 600; }
+    .field input, .field select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover { background: var(--primary-dark); }
+
+    .log-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+      background: #f8fafc;
+      font-size: 13px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .b-ok { background: #dcfce7; color: var(--ok); }
+    .b-warn { background: #fef3c7; color: var(--warn); }
+    .b-high { background: #fee2e2; color: var(--danger); }
+
+    .ai-box {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .dashboard {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+    }
+
+    .dash-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .dash-top h1 { margin: 0; font-size: 20px; }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: #f8fafc;
+    }
+
+    .kpi span { font-size: 12px; color: var(--muted); display: block; }
+    .kpi strong { font-size: 20px; color: var(--primary-dark); }
+
+    .chart-wrap {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px;
+      text-align: right;
+    }
+
+    th { background: #f8fafc; font-weight: 700; }
+  </style>
+</head>
+<body>
+
+  <div class="demo-banner">
+    تنبيه: جميع البيانات المعروضة في هذا النموذج الأولي (Prototype) هي بيانات تجريبية وهمية لأغراض تعليمية فقط، وليست استشارة طبية.
+  </div>
+
+  <div class="app-grid">
+    <div class="phone">
+      <div class="phone-header">
+        <h2>تطبيق متابعة السكر (Mobile)</h2>
+        <small>نموذج تجريبي - 3 شاشات</small>
+      </div>
+
+      <div class="nav-tabs">
+        <button id="tab-add" class="active" onclick="switchScreen('add')">1. إضافة قراءة</button>
+        <button id="tab-log" onclick="switchScreen('log')">2. السجل والتنبيه</button>
+        <button id="tab-ai" onclick="switchScreen('ai')">3. ملخص AI</button>
+      </div>
+
+      <div id="screen-add" class="screen active">
+        <form onsubmit="addReading(event)">
+          <div class="field">
+            <label>قراءة السكر (mg/dL)</label>
+            <input type="number" id="glucose" min="30" max="600" required placeholder="مثال: 165" />
+          </div>
+          <div class="field">
+            <label>التاريخ والوقت</label>
+            <input type="datetime-local" id="datetime" required />
+          </div>
+          <div class="field">
+            <label>الوجبة / التوقيت</label>
+            <select id="context">
+              <option value="صائم">صائم</option>
+              <option value="بعد الفطور">بعد الفطور</option>
+              <option value="بعد الغداء">بعد الغداء</option>
+              <option value="بعد العشاء">بعد العشاء</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>النشاط البدني (دقيقة)</label>
+            <input type="number" id="exercise" min="0" max="240" value="20" />
+          </div>
+          <div class="field">
+            <label>الدواء / الملاحظة</label>
+            <input type="text" id="med" placeholder="مثال: الجرعة المسجلة في الجدول" />
+          </div>
+          <button class="btn-primary" type="submit">حفظ القراءة</button>
+        </form>
+      </div>
+
+      <div id="screen-log" class="screen">
+        <div class="log-item" style="background:#eff6ff;border-color:#bfdbfe;">
+          <strong>تذكير اليوم:</strong> قياس السكر بعد العشاء + مراجعة سجل النشاط اليومي.
+        </div>
+        <div id="mobile-logs"></div>
+      </div>
+
+      <div id="screen-ai" class="screen">
+        <div class="field">
+          <label>اختياري: مفتاح Gemini API (للتوليد المباشر)</label>
+          <input type="password" id="apiKey" placeholder="اتركه فارغًا لاستخدام التحليل المحلي" />
+        </div>
+        <button class="btn-primary" onclick="generateAISummary()" style="margin-bottom:10px;">
+          توليد ملخص الأنماط (AI)
+        </button>
+        <div id="ai-output" class="ai-box">
+          اضغط على الزر لقراءة السجلات المحفوظة وعرض ملخص مبسط للأنماط ونصائح عامة آمنة.
+        </div>
+      </div>
+    </div>
+
+    <div class="dashboard">
+      <div class="dash-top">
+        <h1>لوحة متابعة السكر والتقارير (Web Dashboard)</h1>
+        <button onclick="resetDemoData()" style="padding:7px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;">
+          إعادة ضبط البيانات التجريبية
+        </button>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi">
+          <span>متوسط القراءات (mg/dL)</span>
+          <strong id="kpi-avg">--</strong>
+        </div>
+        <div class="kpi">
+          <span>أعلى قراءة مسجلة</span>
+          <strong id="kpi-max">--</strong>
+        </div>
+        <div class="kpi">
+          <span>عدد السجلات التجريبية</span>
+          <strong id="kpi-count">0</strong>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <canvas id="glucoseChart" height="95"></canvas>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>التاريخ والوقت</th>
+            <th>القراءة</th>
+            <th>التوقيت/الوجبة</th>
+            <th>الرياضة</th>
+            <th>الحالة</th>
+          </tr>
+        </thead>
+        <tbody id="web-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "diabetes_demo_records_v1";
+
+    const defaultRecords = [
+      { dt: "2026-12-04 08:00", glucose: 108, context: "صائم", exercise: 30, med: "مجدول" },
+      { dt: "2026-12-04 21:30", glucose: 188, context: "بعد العشاء", exercise: 0, med: "مجدول" },
+      { dt: "2026-12-05 08:15", glucose: 112, context: "صائم", exercise: 25, med: "مجدول" },
+      { dt: "2026-12-05 21:40", glucose: 194, context: "بعد العشاء", exercise: 10, med: "مجدول" },
+      { dt: "2026-12-06 15:00", glucose: 142, context: "بعد الغداء", exercise: 30, med: "مجدول" },
+      { dt: "2026-12-07 21:20", glucose: 182, context: "بعد العشاء", exercise: 0, med: "مجدول" },
+      { dt: "2026-12-08 08:05", glucose: 105, context: "صائم", exercise: 35, med: "مجدول" }
+    ];
+
+    let records = loadRecords();
+    let chart;
+
+    function loadRecords() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) return JSON.parse(saved);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultRecords));
+      return [...defaultRecords];
+    }
+
+    function saveRecords() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function resetDemoData() {
+      records = [...defaultRecords];
+      saveRecords();
+      renderAll();
+      document.getElementById("ai-output").innerHTML =
+        "اضغط على الزر لقراءة السجلات المحفوظة وعرض ملخص مبسط للأنماط ونصائح عامة آمنة.";
+    }
+
+    function switchScreen(name) {
+      ["add", "log", "ai"].forEach((s) => {
+        document.getElementById("screen-" + s).classList.toggle("active", s === name);
+        document.getElementById("tab-" + s).classList.toggle("active", s === name);
+      });
+    }
+
+    function statusInfo(g) {
+      if (g < 70) return { label: "منخفض", cls: "b-warn" };
+      if (g > 180) return { label: "مرتفع", cls: "b-high" };
+      return { label: "ضمن النطاق", cls: "b-ok" };
+    }
+
+    function addReading(e) {
+      e.preventDefault();
+      const rawDt = document.getElementById("datetime").value;
+      const formattedDt = rawDt.replace("T", " ");
+      const rec = {
+        dt: formattedDt,
+        glucose: Number(document.getElementById("glucose").value),
+        context: document.getElementById("context").value,
+        exercise: Number(document.getElementById("exercise").value || 0),
+        med: document.getElementById("med").value || "مجدول"
+      };
+      records.push(rec);
+      saveRecords();
+      e.target.reset();
+      renderAll();
+      if (document.getElementById("screen-ai").classList.contains("active")) {
+        generateAISummary();
+      } else {
+        switchScreen("log");
+      }
+    }
+
+    function renderAll() {
+      const logsEl = document.getElementById("mobile-logs");
+      logsEl.innerHTML = [...records].reverse().map((r) => {
+        const st = statusInfo(r.glucose);
+        return `
+          <div class="log-item">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>${r.glucose} mg/dL</strong>
+              <span class="badge ${st.cls}">${st.label}</span>
+            </div>
+            <div>${r.dt} | ${r.context}</div>
+            <small style="color:#64748b;">رياضة: ${r.exercise} د | دواء: ${r.med}</small>
+          </div>
+        `;
+      }).join("");
+
+      const avg = records.length
+        ? Math.round(records.reduce((a, b) => a + b.glucose, 0) / records.length)
+        : 0;
+      const max = records.length ? Math.max(...records.map((r) => r.glucose)) : 0;
+
+      document.getElementById("kpi-avg").textContent = avg;
+      document.getElementById("kpi-max").textContent = max;
+      document.getElementById("kpi-count").textContent = records.length;
+
+      const tbody = document.getElementById("web-table");
+      tbody.innerHTML = [...records].reverse().map((r) => {
+        const st = statusInfo(r.glucose);
+        return `
+          <tr>
+            <td>${r.dt}</td>
+            <td><strong>${r.glucose}</strong> mg/dL</td>
+            <td>${r.context}</td>
+            <td>${r.exercise} د</td>
+            <td><span class="badge ${st.cls}">${st.label}</span></td>
+          </tr>
+        `;
+      }).join("");
+
+      renderChart();
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById("glucoseChart").getContext("2d");
+      if (chart) chart.destroy();
+      chart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: records.map((r) => r.dt),
+          datasets: [{
+            label: "قراءات السكر التجريبية (mg/dL)",
+            data: records.map((r) => r.glucose),
+            borderColor: "#0284c7",
+            backgroundColor: "rgba(2, 132, 199, 0.15)",
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: true } }
+        }
+      });
+    }
+
+    function localPatternSummary() {
+      if (!records.length) {
+        return "لا توجد سجلات تجريبية حالية لتحليلها.";
+      }
+
+      const total = records.length;
+      const avg = Math.round(records.reduce((sum, r) => sum + r.glucose, 0) / total);
+      const highCount = records.filter((r) => r.glucose > 180).length;
+      const lowCount = records.filter((r) => r.glucose < 70).length;
+      const afterDinnerHigh = records.filter((r) => r.context === "بعد العشاء" && r.glucose > 180).length;
+      const lowExerciseCount = records.filter((r) => r.exercise < 15).length;
+      const latest = records[records.length - 1];
+      const latestStatus = statusInfo(latest.glucose).label;
+
+      let summary = `<strong>ملخص الأنماط (حسب البيانات الحالية - ${total} سجلات):</strong><br>`;
+      summary += `• متوسط القراءات الحالي: <strong>${avg} mg/dL</strong>.<br>`;
+      summary += `• عدد القراءات المرتفعة (&gt; 180): <strong>${highCount}</strong> | المنخفضة (&lt; 70): <strong>${lowCount}</strong>.<br>`;
+      summary += `• ارتفاع القراءات بعد العشاء: <strong>${afterDinnerHigh}</strong> من السجلات.<br>`;
+      summary += `• السجلات التي يقل فيها النشاط البدني عن 15 دقيقة: <strong>${lowExerciseCount}</strong>.<br>`;
+      summary += `• آخر قراءة مسجلة: <strong>${latest.glucose} mg/dL</strong> (${latest.context} - ${latestStatus}).<br>`;
+      summary += `<br><strong>نصائح عامة آمنة:</strong> استمر في تسجيل القراءات بانتظام مع توضيح توقيت الوجبات والنشاط البدني، وراجع الطبيب المختص لأي قرار علاجي أو تعديل أدوية.`;
+      return summary;
+    }
+
+    async function generateAISummary() {
+      const box = document.getElementById("ai-output");
+      const apiKey = document.getElementById("apiKey").value.trim();
+
+      if (!apiKey) {
+        box.innerHTML = localPatternSummary();
+        return;
+      }
+
+      box.innerHTML = "جاري تحليل السجلات عبر الذكاء الاصطناعي...";
+      try {
+        const prompt = `حلل السجلات التجريبية التالية للسكر واكتب ملخصًا قصيرًا للأنماط ونصائح عامة آمنة فقط دون تقديم أي أوامر أو تعديلات على الأدوية:\n${JSON.stringify(records)}`;
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }]
+            })
+          }
+        );
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        box.innerHTML = text ? text.replace(/\n/g, "<br>") : localPatternSummary();
+      } catch {
+        box.innerHTML = localPatternSummary();
+      }
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
